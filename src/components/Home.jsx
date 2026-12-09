@@ -98,7 +98,7 @@ export default function Home({ onJoinRoom }) {
       <div className="w-full max-w-md clay-card p-8">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-[#F6C85F] text-[#2A211C] shadow-[6px_6px_14px_rgba(246,200,95,0.45),inset_4px_4px_8px_rgba(255,243,204,0.9),inset_-4px_-4px_8px_rgba(209,161,52,0.5)] mb-4">
-            <img src="/bluffroom-logo.png" alt="BluffRoom Logo" className="w-8 h-8 stroke-[2.5]" />
+            <img src="/bluffroom-logo.png" alt="BluffRoom Logo" />
           </div>
           <h1 className="text-3xl font-black tracking-tight text-[#2A211C]">BluffRoom</h1>
           <p className="text-[#7A6B60] text-sm font-medium mt-1.5">
