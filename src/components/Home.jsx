@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { Users, Plus, ArrowRight } from 'lucide-react';
+import { Users, Plus, ArrowRight, EyeOff, RotateCcw } from 'lucide-react';
 
 export default function Home({ onJoinRoom }) {
   const initialRoomCode = new URLSearchParams(window.location.search).get('room');
+  const lastRoomCode = localStorage.getItem('bluffroom_last_code') || '';
 
-  const [name, setName] = useState('');
+  const [name, setName] = useState(() => localStorage.getItem('bluffroom_last_name') || '');
   const [roomCode, setRoomCode] = useState(() =>
     initialRoomCode ? initialRoomCode.toUpperCase() : ''
   );
@@ -26,6 +27,7 @@ export default function Home({ onJoinRoom }) {
 
     try {
       const code = generateCode();
+      localStorage.setItem('bluffroom_last_name', name.trim());
 
       const { error: roomError } = await supabase
         .from('bluffroom_rooms')
@@ -35,7 +37,7 @@ export default function Home({ onJoinRoom }) {
 
       const { data: playerData, error: playerError } = await supabase
         .from('bluffroom_players')
-        .insert([{ room_code: code, name: name.trim(), is_host: true }])
+        .insert([{ room_code: code, name: name.trim(), is_host: true, score: 0 }])
         .select()
         .single();
 
@@ -63,6 +65,7 @@ export default function Home({ onJoinRoom }) {
 
     try {
       const formattedCode = roomCode.trim().toUpperCase();
+      localStorage.setItem('bluffroom_last_name', name.trim());
 
       const { data: room, error: roomError } = await supabase
         .from('bluffroom_rooms')
@@ -73,17 +76,33 @@ export default function Home({ onJoinRoom }) {
       if (roomError || !room) {
         throw new Error('Room not found. Double-check the code!');
       }
-      if (room.status !== 'lobby') {
-        throw new Error('Game already in progress! Wait for the next round.');
-      }
+
+      const { data: existingPlayers } = await supabase
+        .from('bluffroom_players')
+        .select('id')
+        .eq('room_code', formattedCode);
+
+      const shouldBecomeHost = !room.host_id || !existingPlayers?.some((p) => p.id === room.host_id);
 
       const { data: playerData, error: playerError } = await supabase
         .from('bluffroom_players')
-        .insert([{ room_code: formattedCode, name: name.trim(), is_host: false }])
+        .insert([{
+          room_code: formattedCode,
+          name: name.trim(),
+          is_host: shouldBecomeHost,
+          score: 0
+        }])
         .select()
         .single();
 
       if (playerError) throw playerError;
+
+      if (shouldBecomeHost) {
+        await supabase
+          .from('bluffroom_rooms')
+          .update({ host_id: playerData.id })
+          .eq('code', formattedCode);
+      }
 
       onJoinRoom(formattedCode, playerData.id);
     } catch (err) {
@@ -98,7 +117,7 @@ export default function Home({ onJoinRoom }) {
       <div className="w-full max-w-md clay-card p-8">
         <div className="text-center mb-8">
           <div className="inline-flex items-center justify-center w-16 h-16 rounded-3xl bg-[#F6C85F] text-[#2A211C] shadow-[6px_6px_14px_rgba(246,200,95,0.45),inset_4px_4px_8px_rgba(255,243,204,0.9),inset_-4px_-4px_8px_rgba(209,161,52,0.5)] mb-4">
-            <img src="/bluffroom-logo.png" alt="BluffRoom Logo" />
+            <EyeOff className="w-8 h-8 stroke-[2.5]" />
           </div>
           <h1 className="text-3xl font-black tracking-tight text-[#2A211C]">BluffRoom</h1>
           <p className="text-[#7A6B60] text-sm font-medium mt-1.5">
@@ -126,6 +145,18 @@ export default function Home({ onJoinRoom }) {
             >
               <Users className="w-5 h-5 stroke-[2.5]" /> Join with Code
             </button>
+
+            {lastRoomCode && (
+              <button
+                onClick={() => {
+                  setRoomCode(lastRoomCode);
+                  setMode('join');
+                }}
+                className="w-full py-3 px-4 clay-pill text-xs font-extrabold text-[#7A6B60] hover:text-[#2A211C] flex items-center justify-center gap-1.5 cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5 stroke-[2.5]" /> Rejoin Previous Room ({lastRoomCode})
+              </button>
+            )}
           </div>
         )}
 
