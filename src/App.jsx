@@ -4,6 +4,7 @@ import Home from './components/Home';
 import Lobby from './components/Lobby';
 import GameCard from './components/GameCard';
 import Voting from './components/Voting';
+import LastStand from './components/LastStand';
 import Results from './components/Results';
 
 export default function App() {
@@ -14,7 +15,16 @@ export default function App() {
   const [loading, setLoading] = useState(Boolean(roomCode));
 
   const handleLeaveRoom = useCallback(async () => {
-    if (playerId) {
+    if (playerId && roomCode) {
+      if (room?.host_id === playerId) {
+        const nextHost = players.find((p) => p.id !== playerId);
+        if (nextHost) {
+          await supabase
+            .from('bluffroom_rooms')
+            .update({ host_id: nextHost.id })
+            .eq('code', roomCode);
+        }
+      }
       await supabase.from('bluffroom_players').delete().eq('id', playerId);
     }
     sessionStorage.removeItem('bluffroom_code');
@@ -24,11 +34,12 @@ export default function App() {
     setPlayerId('');
     setRoom(null);
     setPlayers([]);
-  }, [playerId]);
+  }, [playerId, roomCode, room, players]);
 
   const handleJoinRoom = (code, id) => {
     sessionStorage.setItem('bluffroom_code', code);
     sessionStorage.setItem('bluffroom_player_id', id);
+    localStorage.setItem('bluffroom_last_code', code);
     window.history.replaceState({}, '', `/?room=${code}`);
     setRoomCode(code);
     setPlayerId(id);
@@ -49,7 +60,10 @@ export default function App() {
       if (!active) return;
 
       if (roomErr || !roomData) {
-        handleLeaveRoom();
+        sessionStorage.removeItem('bluffroom_code');
+        sessionStorage.removeItem('bluffroom_player_id');
+        setRoomCode('');
+        setPlayerId('');
         setLoading(false);
         return;
       }
@@ -76,7 +90,10 @@ export default function App() {
         { event: '*', schema: 'public', table: 'bluffroom_rooms', filter: `code=eq.${roomCode}` },
         (payload) => {
           if (payload.eventType === 'DELETE') {
-            handleLeaveRoom();
+            sessionStorage.removeItem('bluffroom_code');
+            sessionStorage.removeItem('bluffroom_player_id');
+            setRoomCode('');
+            setPlayerId('');
           } else {
             setRoom(payload.new);
           }
@@ -100,7 +117,7 @@ export default function App() {
       active = false;
       supabase.removeChannel(channel);
     };
-  }, [roomCode, handleLeaveRoom]);
+  }, [roomCode]);
 
   if (!roomCode || !playerId) {
     return <Home onJoinRoom={handleJoinRoom} />;
@@ -131,6 +148,7 @@ export default function App() {
         room={room}
         players={players}
         currentPlayerId={playerId}
+        onLeaveRoom={handleLeaveRoom}
       />
     );
   }
@@ -138,6 +156,16 @@ export default function App() {
   if (room.status === 'voting') {
     return (
       <Voting
+        room={room}
+        players={players}
+        currentPlayerId={playerId}
+      />
+    );
+  }
+
+  if (room.status === 'last_stand') {
+    return (
+      <LastStand
         room={room}
         players={players}
         currentPlayerId={playerId}
