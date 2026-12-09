@@ -23,7 +23,7 @@ A real-time multiplayer social deduction party game built with **React**, **Tail
 
 ---
 
-## 🛠️ Tech Stack
+## Tech Stack
 
 * **Frontend:** React (Vite), Tailwind CSS, Lucide Icons
 * **Backend & Realtime:** Supabase (PostgreSQL + Realtime Subscriptions + Row Level Security)
