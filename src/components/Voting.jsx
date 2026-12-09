@@ -24,10 +24,47 @@ export default function Voting({ room, players, currentPlayerId }) {
 
   const handleRevealResults = async () => {
     if (!isHost) return;
-    await supabase
-      .from('bluffroom_rooms')
-      .update({ status: 'results' })
-      .eq('code', room.code);
+
+    const voteCounts = {};
+    players.forEach((p) => {
+      if (p.voted_for) {
+        voteCounts[p.voted_for] = (voteCounts[p.voted_for] || 0) + 1;
+      }
+    });
+
+    let maxVotes = 0;
+    let mostVotedIds = [];
+    Object.entries(voteCounts).forEach(([id, count]) => {
+      if (count > maxVotes) {
+        maxVotes = count;
+        mostVotedIds = [id];
+      } else if (count === maxVotes) {
+        mostVotedIds.push(id);
+      }
+    });
+
+    const imposterCaught =
+      mostVotedIds.length === 1 && mostVotedIds[0] === room.imposter_id;
+
+    if (imposterCaught) {
+      await supabase
+        .from('bluffroom_rooms')
+        .update({ status: 'last_stand' })
+        .eq('code', room.code);
+    } else {
+      const imposter = players.find((p) => p.id === room.imposter_id);
+      if (imposter) {
+        await supabase
+          .from('bluffroom_players')
+          .update({ score: (imposter.score || 0) + 200 })
+          .eq('id', imposter.id);
+      }
+
+      await supabase
+        .from('bluffroom_rooms')
+        .update({ status: 'results' })
+        .eq('code', room.code);
+    }
   };
 
   return (
@@ -93,7 +130,7 @@ export default function Voting({ room, players, currentPlayerId }) {
             className="w-full py-4 clay-btn-matcha font-extrabold text-base flex items-center justify-center gap-2 cursor-pointer"
           >
             <Eye className="w-5 h-5 stroke-[2.5]" />
-            Reveal Results ({totalVotes}/{players.length})
+            Lock Votes &amp; Reveal ({totalVotes}/{players.length})
           </button>
         ) : (
           <div className="text-center py-3.5 clay-pill text-[#7A6B60] font-bold text-sm">
