@@ -26,8 +26,15 @@ export default function Results({ room, players, currentPlayerId, onLeaveRoom })
     }
   });
 
-  const imposterCaught =
+  const votedOutImposter =
     mostVotedIds.length === 1 && mostVotedIds[0] === room.imposter_id;
+
+  const imposterStoleWin =
+    votedOutImposter && room.current_prompt !== 'CAUGHT_FAILED_GUESS';
+
+  const crewWon = votedOutImposter && !imposterStoleWin;
+
+  const sortedPlayers = [...players].sort((a, b) => (b.score || 0) - (a.score || 0));
 
   const handlePlayAgain = async () => {
     if (!isHost) return;
@@ -44,6 +51,7 @@ export default function Results({ room, players, currentPlayerId, onLeaveRoom })
         status: 'lobby',
         secret_word: null,
         imposter_id: null,
+        current_prompt: null,
       })
       .eq('code', room.code);
 
@@ -56,12 +64,12 @@ export default function Results({ room, players, currentPlayerId, onLeaveRoom })
         <div className="text-center mb-6">
           <div
             className={`inline-flex items-center justify-center w-16 h-16 rounded-3xl mb-3 text-[#FFFDF9] ${
-              imposterCaught
+              crewWon
                 ? 'bg-[#6BB37B] shadow-[6px_8px_16px_rgba(107,179,123,0.4),inset_3px_3px_6px_rgba(164,224,177,0.75)]'
                 : 'bg-[#F46A4E] shadow-[6px_8px_16px_rgba(244,106,78,0.4),inset_3px_3px_6px_rgba(255,166,146,0.75)]'
             }`}
           >
-            {imposterCaught ? (
+            {crewWon ? (
               <Trophy className="w-8 h-8 stroke-[2.5]" />
             ) : (
               <Skull className="w-8 h-8 stroke-[2.5]" />
@@ -69,12 +77,14 @@ export default function Results({ room, players, currentPlayerId, onLeaveRoom })
           </div>
 
           <h2 className="text-3xl font-black text-[#2A211C]">
-            {imposterCaught ? 'Crew Wins!' : 'Imposter Wins!'}
+            {crewWon ? 'Crew Wins!' : imposterStoleWin ? 'Imposter Stole It!' : 'Imposter Wins!'}
           </h2>
           <p className="text-sm font-semibold text-[#7A6B60] mt-1">
-            {imposterCaught
-              ? 'You saw right through the bluff!'
-              : 'The Imposter successfully fooled the room!'}
+            {crewWon
+              ? 'Caught red-handed and missed the final guess!'
+              : imposterStoleWin
+              ? 'Caught in the vote, but guessed the secret word!'
+              : 'The Imposter survived the vote!'}
           </p>
         </div>
 
@@ -100,10 +110,10 @@ export default function Results({ room, players, currentPlayerId, onLeaveRoom })
 
         <div className="mb-7">
           <span className="block text-xs font-extrabold uppercase tracking-wider text-[#7A6B60] mb-2.5">
-            Vote Breakdown
+            Leaderboard &amp; Votes
           </span>
           <div className="space-y-2">
-            {players.map((player) => {
+            {sortedPlayers.map((player) => {
               const count = voteCounts[player.id] || 0;
               const isTheImposter = player.id === room.imposter_id;
 
@@ -120,9 +130,14 @@ export default function Results({ room, players, currentPlayerId, onLeaveRoom })
                       </span>
                     )}
                   </div>
-                  <span className="text-sm font-black text-[#7A6B60]">
-                    {count} {count === 1 ? 'vote' : 'votes'}
-                  </span>
+                  <div className="flex items-center gap-3">
+                    <span className="text-xs font-bold text-[#7A6B60]">
+                      {count} {count === 1 ? 'vote' : 'votes'}
+                    </span>
+                    <span className="text-xs font-black text-[#3F824E] bg-[#6BB37B]/20 px-2.5 py-1 rounded-xl">
+                      {player.score || 0} pts
+                    </span>
+                  </div>
                 </div>
               );
             })}
@@ -137,7 +152,7 @@ export default function Results({ room, players, currentPlayerId, onLeaveRoom })
               className="w-full py-4 clay-btn-coral font-extrabold text-base flex items-center justify-center gap-2 cursor-pointer"
             >
               <RotateCcw className="w-5 h-5 stroke-[2.5]" />
-              {resetting ? 'Resetting...' : 'Play Again'}
+              {resetting ? 'Resetting...' : 'Next Round'}
             </button>
           ) : (
             <div className="text-center py-3.5 clay-pill text-[#7A6B60] font-bold text-sm">
