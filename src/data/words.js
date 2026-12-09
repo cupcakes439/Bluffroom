@@ -113,3 +113,16 @@ export const WORD_CATEGORIES = {
     'Blazer', 'T-shirt', 'Skirt', 'Coat', 'Boots'
     ],
 }
+
+export const DISCUSSION_PROMPTS = [
+  'Would you take a first date here or with this?',
+  'How much money do you usually spend on this?',
+  'What does this smell or sound like?',
+  'Who in this room is most obsessed with this?',
+  'What time of day is best for this?',
+  'Describe this in exactly TWO words.',
+  'Would you survive 24 hours stuck with this?',
+  'Is this more popular with kids or adults?',
+  'What is the most annoying thing about this?',
+  'Rate this from 1 to 10 without explaining why.'
+];
