@@ -7,7 +7,8 @@ export const WORD_CATEGORIES = {
   'Food & Drink': [
     'Sushi', 'Pizza', 'Coffee Shop', 'Ice Cream', 'Wedding Cake',
     'Street Tacos', 'Ramen', 'Chocolate', 'Pancakes', 'Boba Tea',
-    'Burgers', 'Croissant', 'Popcorn', 'Steakhouse', 'Smoothie'
+     'Croissant', 'Popcorn', 'Steakhouse', 'Smoothie',
+    'Sushi', 'Pizza', 'Tacos', 'Pasta', 'Burgers', 'Curry', 'Dim Sum', 'Paella', 'Falafel', 'Gnocchi', 'Churros', 'Crepes'
   ],
   Jobs: [
     'Astronaut', 'Detective', 'Firefighter', 'Chef', 'Pilot',
