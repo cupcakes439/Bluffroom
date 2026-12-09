@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
-import { WORD_CATEGORIES } from '../data/words';
-import { Copy, Check, Crown, Play, LogOut, Users } from 'lucide-react';
+import { WORD_CATEGORIES, DISCUSSION_PROMPTS } from '../data/words';
+import { Copy, Check, Crown, Play, LogOut, Users, Trophy } from 'lucide-react';
 
 export default function Lobby({ room, players, currentPlayerId, onLeaveRoom }) {
   const [copied, setCopied] = useState(false);
@@ -32,6 +32,7 @@ export default function Lobby({ room, players, currentPlayerId, onLeaveRoom }) {
     const words = WORD_CATEGORIES[room.category] || WORD_CATEGORIES.Places;
     const randomWord = words[Math.floor(Math.random() * words.length)];
     const randomImposter = players[Math.floor(Math.random() * players.length)];
+    const randomPrompt = DISCUSSION_PROMPTS[Math.floor(Math.random() * DISCUSSION_PROMPTS.length)];
 
     await supabase
       .from('bluffroom_players')
@@ -44,6 +45,7 @@ export default function Lobby({ room, players, currentPlayerId, onLeaveRoom }) {
         status: 'playing',
         secret_word: randomWord,
         imposter_id: randomImposter.id,
+        current_prompt: randomPrompt,
       })
       .eq('code', room.code);
 
@@ -129,11 +131,18 @@ export default function Lobby({ room, players, currentPlayerId, onLeaveRoom }) {
                     )}
                   </span>
                 </div>
-                {player.id === room.host_id && (
-                  <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#8E6200] bg-[#F6C85F] px-2.5 py-1 rounded-xl shadow-sm">
-                    <Crown className="w-3.5 h-3.5 stroke-[2.5]" /> Host
-                  </span>
-                )}
+                <div className="flex items-center gap-2">
+                  {(player.score || 0) > 0 && (
+                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#3F824E] bg-[#6BB37B]/20 px-2.5 py-1 rounded-xl">
+                      <Trophy className="w-3 h-3 stroke-[2.5]" /> {player.score}
+                    </span>
+                  )}
+                  {player.id === room.host_id && (
+                    <span className="inline-flex items-center gap-1 text-xs font-extrabold text-[#8E6200] bg-[#F6C85F] px-2.5 py-1 rounded-xl shadow-sm">
+                      <Crown className="w-3.5 h-3.5 stroke-[2.5]" /> Host
+                    </span>
+                  )}
+                </div>
               </div>
             ))}
           </div>
