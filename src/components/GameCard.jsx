@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { supabase } from '../lib/supabase';
 import { DISCUSSION_PROMPTS } from '../data/words';
-import { Eye, EyeOff, Vote, Sparkles, AlertTriangle, Shuffle, LogOut } from 'lucide-react';
+import { Eye, EyeOff, Vote, Star, AlertTriangle, Shuffle, LogOut } from 'lucide-react';
 
 export default function GameCard({ room, currentPlayerId, onLeaveRoom }) {
   const [revealed, setRevealed] = useState(false);
@@ -90,7 +90,7 @@ export default function GameCard({ room, currentPlayerId, onLeaveRoom }) {
           ) : (
             <>
               <div className="w-13 h-13 rounded-2xl bg-[#FFFDF9]/20 flex items-center justify-center mb-2.5">
-                <Sparkles className="w-7 h-7 stroke-[2.5]" />
+                <Star className="w-7 h-7 stroke-[2.5]" />
               </div>
               <span className="text-xs font-extrabold uppercase tracking-widest opacity-90">
                 Secret Word
